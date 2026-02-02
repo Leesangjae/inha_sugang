@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>인하대학교 모의 수강신청</title>
+
+<style>
+:root{
+  --inha-blue:#3a6fb8;
+  --inha-blue-light:#edf3fb;
+  --inha-blue-line:#b3c7e6;
+  --bg-gray:#f4f6fa;
+  --border-gray:#cfd8e3;
+}
+
+*{ box-sizing:border-box; }
+body{
+  margin:0;
+  font-family:Malgun Gothic, Arial, sans-serif;
+  font-size:12px;
+  background:var(--bg-gray);
+}
+
+.topbar{
+  height:46px;
+  background:var(--inha-blue);
+  color:#fff;
+  display:flex;
+  align-items:center;
+  padding:0 12px;
+}
+.timer{
+  margin-left:auto;
+  background:#fff;
+  color:var(--inha-blue);
+  padding:4px 10px;
+  font-weight:bold;
+  border:1px solid var(--inha-blue-line);
+}
+
+.layout{ display:flex; }
+
+.sidebar{
+  width:200px;
+  background:#eef3fb;
+  border-right:1px solid var(--border-gray);
+}
+
+.user{
+  padding:10px;
+  border-bottom:1px solid var(--border-gray);
+}
+
+.menu-title{
+  background:var(--inha-blue);
+  color:#fff;
+  padding:6px 10px;
+  font-weight:bold;
+}
+
+.menu{ list-style:none; margin:0; padding:0; }
+.menu li{
+  padding:6px 12px;
+  border-bottom:1px solid #dde5f0;
+  cursor:pointer;
+}
+.menu li.active{
+  background:var(--inha-blue-light);
+  font-weight:bold;
+}
+
+.content-wrap{
+  flex:1;
+  display:flex;
+}
+
+.content{
+  flex:1;
+  padding:10px;
+}
+
+.timetable{
+  width:320px;
+  background:#fff;
+  border-left:1px solid var(--border-gray);
+  padding:6px;
+}
+
+.notice{ color:#c00000; margin-bottom:6px; }
+
+table{
+  width:100%;
+  border-collapse:collapse;
+  margin-bottom:8px;
+}
+th,td{
+  border:1px solid var(--border-gray);
+  padding:3px;
+  text-align:center;
+}
+th{
+  background:var(--inha-blue-light);
+  color:var(--inha-blue);
+}
+
+.btn{
+  font-size:11px;
+  padding:2px 6px;
+  border:1px solid #8a8a8a;
+  background:#f3f3f3;
+  cursor:pointer;
+}
+
+.search-box{
+  border:1px solid var(--border-gray);
+  background:#fff;
+  padding:6px;
+  margin-bottom:8px;
+}
+
+.time-cell{
+  height:22px;
+  font-size:10px;
+}
+.filled{
+  background:#cfe0f6;
+  color:#000;
+}
+</style>
+</head>
+
+<body>
+
+<div class="topbar">
+  <b>인하대학교 모의 수강신청</b>
+  <div class="timer" id="timer">00:00.000</div>
+</div>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="user">
+      학번: 25123456<br>
+      이름: 김XX<br>
+      학년: 2학년
+    </div>
+    <div class="menu-title">수강신청</div>
+    <ul class="menu">
+      <li class="active" onclick="startApply()">수강신청입력</li>
+      <li>수강신청확인</li>
+    </ul>
+  </aside>
+
+  <div class="content-wrap">
+
+    <!-- 메인 -->
+    <main class="content">
+
+      <table id="appliedTable">
+        <tr>
+          <th>학수번호</th><th>분반</th><th>과목명</th><th>학점</th>
+          <th>구분</th><th>담당교수</th><th>학과</th>
+        </tr>
+      </table>
+
+      <div class="search-box">
+        <b>수강신청 입력</b><br><br>
+        학수번호 <input style="width:90px">
+        분반 <input style="width:40px">
+        <span style="color:#c00000;">10자리 입력</span>
+        <button class="btn">여석</button>
+        <button class="btn">검색</button>
+        <button class="btn">강의시간표</button>
+        <button class="btn">신청확인</button>
+        <br><br>
+        과목명에 의한 검색 <input style="width:150px">
+        <button class="btn">여석검색</button>
+      </div>
+
+      <div class="notice">
+        ※ 공과대학 수강생들은 수강희망담기리스트에서 ‘선수과목 미이수’ 과목을 담은 경우
+        수강신청이 제한될 수 있습니다.
+      </div>
+
+      <table id="cartTable">
+        <tr>
+          <th>학수번호</th><th>분반</th><th>과목명</th><th>학점</th>
+          <th>구분</th><th>담당교수</th><th>시간</th><th>신청</th>
+        </tr>
+      </table>
+
+    </main>
+
+    <!-- 시간표 -->
+    <aside class="timetable">
+      <b>강의 시간표</b>
+      <table id="timeTable"></table>
+    </aside>
+
+  </div>
+</div>
+
+<script>
+let started=false, timer, start;
+
+const days=['','일','월','화','수','목','금','토'];
+
+const subjects=[
+ ['AAA0000001','001','과목 1',3,'전공','교수A','월3,4'],
+ ['AAA0000002','001','과목 2',3,'전공','교수B','화1,2'],
+ ['AAA0000003','002','과목 3',3,'교양','교수C','수3,4'],
+ ['AAA0000004','001','과목 4',3,'전공','교수D','목5,6'],
+ ['AAA0000005','003','과목 5',3,'교양','교수E','금1,2']
+];
+
+function startApply(){
+ if(started) return;
+ started=true;
+ startTimer();
+ renderCart();
+ createTimeTable();
+}
+
+function renderCart(){
+ const t=document.getElementById('cartTable');
+ t.innerHTML=`<tr>
+ <th>학수번호</th><th>분반</th><th>과목명</th><th>학점</th>
+ <th>구분</th><th>담당교수</th><th>시간</th><th>신청</th></tr>`;
+ subjects.forEach((s,i)=>{
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td>${s[0]}</td><td>${s[1]}</td><td>${s[2]}</td>
+  <td>${s[3]}</td><td>${s[4]}</td><td>${s[5]}</td>
+  <td>${s[6]}</td>
+  <td><button class="btn" onclick="apply(${i})">신청</button></td>`;
+  t.appendChild(tr);
+ });
+}
+
+function apply(i){
+ if(!confirm('신청하시겠습니까?')) return;
+ const s=subjects[i];
+
+ const tr=document.createElement('tr');
+ tr.innerHTML=`<td>${s[0]}</td><td>${s[1]}</td><td>${s[2]}</td>
+ <td>${s[3]}</td><td>${s[4]}</td><td>${s[5]}</td><td>XX과</td>`;
+ document.getElementById('appliedTable').appendChild(tr);
+
+ paintTime(s[6], s[2]);
+
+ subjects.splice(i,1);
+ renderCart();
+
+ if(subjects.length===0){
+  clearInterval(timer);
+  alert('수고하셨습니다. 올클하셨습니다!');
+ }
+}
+
+function startTimer(){
+ start=Date.now();
+ timer=setInterval(()=>{
+  const d=Date.now()-start;
+  document.getElementById('timer').innerText=
+   `${String(d/60000|0).padStart(2,'0')}:`+
+   `${String(d/1000%60|0).padStart(2,'0')}.`+
+   `${String(d%1000).padStart(3,'0')}`;
+ },10);
+}
+
+/* 시간표 */
+function createTimeTable(){
+ const t=document.getElementById('timeTable');
+ let html='<tr><th></th>';
+ for(let d=1;d<=7;d++) html+=`<th>${days[d]}</th>`;
+ html+='</tr>';
+
+ for(let h=1;h<=24;h++){
+  html+=`<tr><th>${h}</th>`;
+  for(let d=1;d<=7;d++){
+   html+=`<td class="time-cell" id="cell-${d}-${h}"></td>`;
+  }
+  html+='</tr>';
+ }
+ t.innerHTML=html;
+}
+
+function paintTime(time, name){
+ const dayMap={일:1,월:2,화:3,수:4,목:5,금:6,토:7};
+ const day=time[0];
+ const hours=time.slice(1).split(',');
+
+ hours.forEach(h=>{
+  const cell=document.getElementById(`cell-${dayMap[day]}-${h}`);
+  if(cell){
+   cell.classList.add('filled');
+   cell.innerText=name;
+  }
+ });
+}
+</script>
+
+</body>
+</html>
